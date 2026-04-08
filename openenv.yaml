@@ -1,0 +1,12 @@
+name: finshield-graph-v1
+version: 1.0.0
+description: A high-stakes financial fraud investigation environment for agentic evaluation.
+entry_point: environment:FinShieldEnv
+dependencies:
+  - pydantic>=2.0.0
+  - networkx>=3.0
+  - fastapi>=0.100.0
+  - uvicorn>=0.22.0
+  - openai>=1.0.0
+  - openenv-core>=0.1.0
+author: Meta Py OpenEnv Designer

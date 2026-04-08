@@ -1,0 +1,5 @@
+{
+  "name": "FinShield-Graph-V1 OpenEnv",
+  "description": "A high-stakes financial fraud investigation environment for agentic evaluation, featuring complex transaction graphs and money-laundering detection.",
+  "requestFramePermissions": []
+}
