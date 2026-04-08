@@ -15,6 +15,7 @@ class FinShieldEnv:
         self.step_count = 0
         self.investigation_log: List[str] = []
         self.focus_node_id: str = ""
+        self.filtered_transactions: List[Transaction] = []
 
     def _generate_synthetic_data(self):
         self.graph = nx.DiGraph()
@@ -77,6 +78,7 @@ class FinShieldEnv:
     def reset(self, task_index: int = 0) -> Observation:
         self.current_task = TASKS[task_index]
         self._generate_synthetic_data()
+        self.filtered_transactions = []
         
         # Set initial focus
         if task_index == 0:
@@ -129,6 +131,35 @@ class FinShieldEnv:
                     reward_val = -0.05
                     feedback = "False positive freeze penalized."
 
+        elif action.command == "filter_transactions":
+            self.filtered_transactions = []
+            if action.target_id in self.graph:
+                params = action.filter_params
+                for u, v, data in self.graph.out_edges(action.target_id, data=True):
+                    amount = data.get("amount", 0)
+                    timestamp = data.get("timestamp", "")
+                    method = data.get("method", "Wire")
+                    
+                    match = True
+                    if params:
+                        if params.min_amount is not None and amount < params.min_amount: match = False
+                        if params.max_amount is not None and amount > params.max_amount: match = False
+                        if params.start_date is not None and timestamp < params.start_date: match = False
+                        if params.end_date is not None and timestamp > params.end_date: match = False
+                        if params.method is not None and method != params.method: match = False
+                    
+                    if match:
+                        self.filtered_transactions.append(Transaction(
+                            tx_id=f"TX_{u}_{v}",
+                            sender_id=u,
+                            receiver_id=v,
+                            amount=amount,
+                            timestamp=timestamp,
+                            method=method
+                        ))
+            reward_val = 0.05
+            feedback = f"Filtered {len(self.filtered_transactions)} transactions."
+
         # Check for task completion bonus
         done = self.step_count >= self.current_task.max_steps
         if not done:
@@ -162,7 +193,8 @@ class FinShieldEnv:
             frozen_nodes=self.frozen_nodes,
             step_count=self.step_count,
             investigation_log=self.investigation_log,
-            focus_node_id=self.focus_node_id
+            focus_node_id=self.focus_node_id,
+            filtered_transactions=self.filtered_transactions
         )
 
     def save_to_disk(self, filename: str = "env_checkpoint.json"):
@@ -206,6 +238,7 @@ class FinShieldEnv:
         self.step_count = loaded_state.step_count
         self.investigation_log = loaded_state.investigation_log
         self.focus_node_id = loaded_state.focus_node_id
+        self.filtered_transactions = loaded_state.filtered_transactions
         
         for tx in loaded_state.edges:
             self.graph.add_edge(
@@ -244,6 +277,7 @@ class FinShieldEnv:
         return Observation(
             focus_node=focus_info,
             recent_transactions=txs[:10], # Limit for observation
+            filtered_transactions=self.filtered_transactions,
             taint_score=taint,
             investigation_log=self.investigation_log[-5:],
             budget_remaining=self.current_task.max_steps - self.step_count

@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from environment import FinShieldEnv
-from models import Action, Observation, Reward, State
+from models import Action, Observation, Reward, State, TransactionFilter
 from tasks import TASKS
 from pydantic import BaseModel
 from typing import Dict, Any
@@ -17,6 +17,10 @@ env = FinShieldEnv()
 class ResetRequest(BaseModel):
     task_index: int = 0
 
+class FilterRequest(BaseModel):
+    target_id: str
+    params: TransactionFilter
+
 class CheckpointRequest(BaseModel):
     filename: str = "env_checkpoint.json"
 
@@ -32,6 +36,7 @@ async def root():
         "endpoints": {
             "reset": "/reset (POST)",
             "step": "/step (POST)",
+            "filter": "/filter (POST)",
             "tasks": "/tasks (GET)",
             "state": "/state (GET)",
             "save": "/save (POST)",
@@ -67,6 +72,22 @@ async def reset(req: ResetRequest = ResetRequest()):
         return env.reset(req.task_index)
     except IndexError:
         raise HTTPException(status_code=400, detail="Invalid task_index. Must be 0, 1, or 2.")
+
+@app.post("/filter", response_model=StepResponse)
+async def filter_tx(req: FilterRequest):
+    """Convenience endpoint for filtering transactions."""
+    action = Action(
+        command="filter_transactions",
+        target_id=req.target_id,
+        filter_params=req.params,
+        reasoning="API call to filter transactions."
+    )
+    obs, reward, done = env.step(action)
+    return StepResponse(
+        observation=obs,
+        reward=reward,
+        done=done
+    )
 
 @app.post("/step", response_model=StepResponse)
 async def step(action: Action):

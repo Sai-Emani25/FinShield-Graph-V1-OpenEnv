@@ -165,6 +165,10 @@ export default function App() {
                       <Badge variant="outline" className="text-[9px] border-emerald-900/50 text-emerald-500">Action</Badge>
                     </div>
                     <div className="p-3 bg-black/40 rounded-lg border border-slate-800 flex items-center justify-between">
+                      <code className="text-[10px] text-blue-300">POST /filter</code>
+                      <Badge variant="outline" className="text-[9px] border-blue-900/50 text-blue-400">Filter TX</Badge>
+                    </div>
+                    <div className="p-3 bg-black/40 rounded-lg border border-slate-800 flex items-center justify-between">
                       <code className="text-[10px] text-purple-400">GET /state</code>
                       <Badge variant="outline" className="text-[9px] border-purple-900/50 text-purple-500">Full State</Badge>
                     </div>
